@@ -233,6 +233,7 @@ func (a *App) attachQuick() {
 	q.e, q.pane = e, p.ID
 	id := p.ID
 	dialer := h.dialer()
+	rules := a.highlights
 	go func() {
 		stream, err := client.AttachVia(dialer, id)
 		if err != nil {
@@ -244,6 +245,9 @@ func (a *App) attachQuick() {
 			return
 		}
 		g := &gated{Stream: stream, ready: make(chan struct{})}
+		if rules != nil {
+			stream.FilterOutput = (&keywordHighlighter{rules: rules}).filter
+		}
 		o := a.termOptions(id, g)
 		o.ResizeByConn = true
 		// No card under it: the terminal paints its background.

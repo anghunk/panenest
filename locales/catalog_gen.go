@@ -2914,6 +2914,56 @@ func (msgs Messages) SetOptionMetaDetail() string {
 	return Catalog.Format(msgs.locale, "setOptionMetaDetail", nil)
 }
 
+// SetHighlight says "Terminal highlighting"
+// in the language the app shows.
+func SetHighlight() string { return In(i18n.Locale()).SetHighlight() }
+
+// SetHighlight says "Terminal highlighting"
+// in the language of msgs.
+func (msgs Messages) SetHighlight() string {
+	return Catalog.Format(msgs.locale, "setHighlight", nil)
+}
+
+// SetHighlightDetail says "Color plain text and preserve program colors."
+// in the language the app shows.
+func SetHighlightDetail() string { return In(i18n.Locale()).SetHighlightDetail() }
+
+// SetHighlightDetail says "Color plain text and preserve program colors."
+// in the language of msgs.
+func (msgs Messages) SetHighlightDetail() string {
+	return Catalog.Format(msgs.locale, "setHighlightDetail", nil)
+}
+
+// SetHighlightRules says "Custom rules"
+// in the language the app shows.
+func SetHighlightRules() string { return In(i18n.Locale()).SetHighlightRules() }
+
+// SetHighlightRules says "Custom rules"
+// in the language of msgs.
+func (msgs Messages) SetHighlightRules() string {
+	return Catalog.Format(msgs.locale, "setHighlightRules", nil)
+}
+
+// SetHighlightHelp says "One color and keyword or /regex/ per line. Use red, green, yellow, blue, purple, cyan, orange or #RRGGBB."
+// in the language the app shows.
+func SetHighlightHelp() string { return In(i18n.Locale()).SetHighlightHelp() }
+
+// SetHighlightHelp says "One color and keyword or /regex/ per line. Use red, green, yellow, blue, purple, cyan, orange or #RRGGBB."
+// in the language of msgs.
+func (msgs Messages) SetHighlightHelp() string {
+	return Catalog.Format(msgs.locale, "setHighlightHelp", nil)
+}
+
+// SetHighlightApply says "Apply rules"
+// in the language the app shows.
+func SetHighlightApply() string { return In(i18n.Locale()).SetHighlightApply() }
+
+// SetHighlightApply says "Apply rules"
+// in the language of msgs.
+func (msgs Messages) SetHighlightApply() string {
+	return Catalog.Format(msgs.locale, "setHighlightApply", nil)
+}
+
 // SetCopyOnSelect says "Copy on select"
 // in the language the app shows.
 func SetCopyOnSelect() string { return In(i18n.Locale()).SetCopyOnSelect() }

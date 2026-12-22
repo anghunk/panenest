@@ -54,6 +54,7 @@ func settingsIndex() []searchEntry {
 		{"terminal", locales.SetShape(), "cursor-style cursor block bar underline caret"},
 		{"terminal", locales.SetBlink(), "cursor-style-blink cursor caret"},
 		{"terminal", locales.SetOptionMeta(), "macos-option-as-alt alt meta emacs readline keyboard"},
+		{"terminal", locales.SetHighlight(), "terminal-highlight highlight-rule regex keyword 高亮 正则 关键词"},
 		{"terminal", locales.SetCopyOnSelect(), "copy-on-select clipboard selection"},
 		{"terminal", locales.SetRightClick(), "right-click-action context menu paste mouse"},
 		{"terminal", locales.SetClipboardRead(), "clipboard-read osc 52 paste privacy"},

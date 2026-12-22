@@ -23,6 +23,7 @@ import (
 
 	"panenest/internal/actions"
 	"panenest/internal/client"
+	"panenest/internal/highlight"
 	"panenest/internal/proto"
 	"panenest/internal/settings"
 
@@ -90,6 +91,7 @@ type termEntry struct {
 // App is the app's state. It lives on the main thread: other goroutines
 // change it through Window.Update.
 type App struct {
+	highlights *highlight.Rules
 	// win is the main window, and winOpen whether it is open: closed, it
 	// still takes the updates of Window.Update, which run without it.
 	win     *mygo.Window
@@ -212,6 +214,8 @@ func newApp() *App {
 		refs: map[string]*ui.Handle{}, focus: map[string]string{}, arrived: map[string]bool{}}
 	a.loadPrefs()
 	a.set = settings.Load()
+	a.configureHighlights()
+	a.ss.highlightDraft = a.set.HighlightRules
 	a.ss.problems = settings.Problems()
 	a.applied = a.set.Clone()
 	a.selected = a.prefs.Selected
@@ -787,6 +791,7 @@ func (a *App) ensureTerm(id string) {
 	e := &termEntry{started: time.Now()}
 	a.terms[id] = e
 	dialer := h.dialer()
+	rules := a.highlights
 	go func() {
 		stream, err := client.AttachVia(dialer, id)
 		if err != nil {
@@ -798,6 +803,9 @@ func (a *App) ensureTerm(id string) {
 			return
 		}
 		g := &gated{Stream: stream, ready: make(chan struct{})}
+		if rules != nil {
+			stream.FilterOutput = (&keywordHighlighter{rules: rules}).filter
+		}
 		o := a.termOptions(id, g)
 		// The terminal shows panenestd's frames: panenestd's terminal is the
 		// session's, ours shows what it shows, cell for cell, and lays out
@@ -1028,7 +1036,15 @@ func (a *App) apply(s settings.Settings, save bool) {
 	font := old.FontFamily != s.FontFamily || old.FontSize != s.FontSize || old.FontWeight != s.FontWeight ||
 		old.LineHeight != s.LineHeight || old.Ligatures != s.Ligatures || old.Thicken != s.Thicken
 	themes := old.LightTheme != s.LightTheme || old.DarkTheme != s.DarkTheme
-	anew := old.Cursor != s.Cursor || old.CursorBlink != s.CursorBlink || old.OptionAsAlt != s.OptionAsAlt ||
+	highlightChanged := old.Highlight != s.Highlight || old.HighlightRules != s.HighlightRules
+	if highlightChanged {
+		a.configureHighlights()
+	}
+	if old.HighlightRules != s.HighlightRules {
+		a.ss.highlightDraft = s.HighlightRules
+		a.ss.highlightError = ""
+	}
+	anew := highlightChanged || old.Cursor != s.Cursor || old.CursorBlink != s.CursorBlink || old.OptionAsAlt != s.OptionAsAlt ||
 		old.Clipboard != s.Clipboard || old.RightClick != s.RightClick
 	light, dark := a.termThemes()
 	retune := func(t *terminal.Terminal) {
@@ -1053,22 +1069,21 @@ func (a *App) apply(s settings.Settings, save bool) {
 		}
 	}
 	for id, e := range a.terms {
-		if e.term == nil {
-			continue
-		}
 		if anew {
 			a.dropTerm(id) // attached again as it shows
 			continue
 		}
-		retune(e.term)
+		if e.term != nil {
+			retune(e.term)
+		}
 	}
-	if t := a.quickTermFor(a.quick.pane); t != nil {
+	if t := a.quickTermFor(a.quick.pane); a.quick.e != nil {
 		if anew {
 			a.dropQuick()
 			if a.quick.shown {
 				a.attachQuick()
 			}
-		} else {
+		} else if t != nil {
 			retune(t)
 		}
 	}

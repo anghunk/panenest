@@ -11,6 +11,7 @@ import (
 
 	"panenest/internal/actions"
 	"panenest/internal/adblock"
+	"panenest/internal/highlight"
 	"panenest/internal/proto"
 	"panenest/internal/remote"
 )
@@ -163,6 +164,22 @@ var keys = []key{
 	choiceKey("cursor-style", "programs may change it", func(s *Settings) *string { return &s.Cursor }, "block", "bar", "underline"),
 	boolKey("cursor-style-blink", "", func(s *Settings) *bool { return &s.CursorBlink }),
 	boolKey("macos-option-as-alt", "Option sends Alt (Meta) to programs", func(s *Settings) *bool { return &s.OptionAsAlt }),
+	boolKey("terminal-highlight", "highlight terminal output", func(s *Settings) *bool { return &s.Highlight }),
+	{name: "highlight-rule", doc: "color keyword or color /regexp/; repeat for each rule", list: true,
+		get: func(s *Settings) []string {
+			if s.HighlightRules == "" {
+				return nil
+			}
+			return strings.Split(s.HighlightRules, "\n")
+		},
+		set: func(s *Settings, v []string) error {
+			text := strings.Join(v, "\n")
+			if _, err := highlight.Compile(text); err != nil {
+				return err
+			}
+			s.HighlightRules = text
+			return nil
+		}},
 	boolKey("copy-on-select", "what you select goes to the clipboard", func(s *Settings) *bool { return &s.CopyOnSelect }),
 	choiceKey("clipboard-read", "programs reading the clipboard (OSC 52)", func(s *Settings) *string { return &s.Clipboard }, "ask", "allow", "deny"),
 	mapChoice("right-click-action", "", func(s *Settings) *string { return &s.RightClick },
@@ -478,7 +495,11 @@ func parseLines(data string) []line {
 				l.key = strings.TrimSpace(k)
 				l.value = strings.TrimSpace(v)
 				if len(l.value) >= 2 && l.value[0] == '"' && l.value[len(l.value)-1] == '"' {
-					l.value = l.value[1 : len(l.value)-1]
+					if value, err := strconv.Unquote(l.value); l.key == "highlight-rule" && err == nil {
+						l.value = value
+					} else {
+						l.value = l.value[1 : len(l.value)-1]
+					}
 				}
 			} else {
 				l.key = t // a key without a value: a problem

@@ -40,22 +40,24 @@ type Settings struct {
 	Vibrancy   bool   `json:"vibrancy"`   // the window's material under the wash
 
 	// Terminal
-	FontFamily   string  `json:"fontFamily"` // "" the font panenest carries; "monospace" the system's
-	FontSize     float32 `json:"fontSize"`
-	LineHeight   float32 `json:"lineHeight"`
-	FontWeight   int     `json:"fontWeight"`
-	Ligatures    bool    `json:"ligatures"`
-	Thicken      bool    `json:"thicken"`
-	MinContrast  float32 `json:"minContrast"`           // a WCAG ratio text keeps with its background
-	DimUnfocused bool    `json:"dimUnfocusedTerminals"` // the terminals the user is not in fade
-	Cursor       string  `json:"cursor"`                // "block", "bar" or "underline"
-	CursorBlink  bool    `json:"cursorBlink"`
-	LightTheme   string  `json:"lightTheme"` // one of PaneNestThemes by its Name, or a Ghostty theme's
-	DarkTheme    string  `json:"darkTheme"`
-	OptionAsAlt  bool    `json:"optionAsAlt"`
-	CopyOnSelect bool    `json:"copyOnSelect"`
-	Clipboard    string  `json:"clipboard"`  // programs reading it: "ask", "allow" or "deny"
-	RightClick   string  `json:"rightClick"` // "menu", "paste" or "copyOrPaste"
+	FontFamily     string  `json:"fontFamily"` // "" the font panenest carries; "monospace" the system's
+	FontSize       float32 `json:"fontSize"`
+	LineHeight     float32 `json:"lineHeight"`
+	FontWeight     int     `json:"fontWeight"`
+	Ligatures      bool    `json:"ligatures"`
+	Thicken        bool    `json:"thicken"`
+	MinContrast    float32 `json:"minContrast"`           // a WCAG ratio text keeps with its background
+	DimUnfocused   bool    `json:"dimUnfocusedTerminals"` // the terminals the user is not in fade
+	Cursor         string  `json:"cursor"`                // "block", "bar" or "underline"
+	CursorBlink    bool    `json:"cursorBlink"`
+	LightTheme     string  `json:"lightTheme"` // one of PaneNestThemes by its Name, or a Ghostty theme's
+	DarkTheme      string  `json:"darkTheme"`
+	OptionAsAlt    bool    `json:"optionAsAlt"`
+	Highlight      bool    `json:"highlight"`
+	HighlightRules string  `json:"highlightRules"`
+	CopyOnSelect   bool    `json:"copyOnSelect"`
+	Clipboard      string  `json:"clipboard"`  // programs reading it: "ask", "allow" or "deny"
+	RightClick     string  `json:"rightClick"` // "menu", "paste" or "copyOrPaste"
 	// ScrollPrecision scales a touchpad's scrolling, and ScrollDiscrete is
 	// the rows a notch of a mouse wheel scrolls, as Ghostty's
 	// mouse-scroll-multiplier = precision:…,discrete:….
@@ -159,6 +161,7 @@ func Default() Settings {
 		FontWeight:      400,
 		Ligatures:       true,
 		MinContrast:     3,
+		Highlight:       true,
 		Cursor:          "block",
 		CursorBlink:     true,
 		LightTheme:      "paper",

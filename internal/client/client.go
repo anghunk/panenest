@@ -308,6 +308,8 @@ type Stream struct {
 	// (FrameResized), within Read, before the output after them: set it
 	// before the first Read.
 	OnResized func(cols, rows int)
+	// FilterOutput 在 Read 分块返回前处理显示数据。
+	FilterOutput func([]byte) []byte
 }
 
 // Attach opens a session's stream. What reads from it gets frames of the
@@ -338,6 +340,9 @@ func (s *Stream) Read(p []byte) (int, error) {
 		switch kind {
 		case proto.FrameOutput:
 			s.buf = payload
+			if s.FilterOutput != nil {
+				s.buf = s.FilterOutput(payload)
+			}
 		case proto.FrameClosed:
 			s.goneOnce.Do(func() { close(s.Gone) })
 		case proto.FrameResized:

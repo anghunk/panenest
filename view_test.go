@@ -1902,3 +1902,75 @@ func TestNodeVersionBadges(t *testing.T) {
 		})
 	}
 }
+
+func TestKeywordMirror(t *testing.T) {
+	open := func() *terminal.Terminal {
+		term, err := terminal.New(terminal.Options{Conn: idleConn{make(chan struct{})}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { term.Close() })
+		term.Resize(80, 5)
+		return term
+	}
+	src, dst := open(), open()
+	mirror, err := src.NewMirror()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer mirror.Close()
+	src.Feed([]byte("ERROR Warning 成功 info token \x1b[35mFAIL\x1b[0m"))
+	frame, _ := mirror.Frame()
+	var h keywordHighlighter
+	dst.Feed(h.filter(frame))
+	if dst.Text() != src.Text() {
+		t.Fatalf("text changed: %q", dst.Text())
+	}
+	history := string(dst.History())
+	for _, want := range []string{"38:5:1mERROR", "38:5:3mWarning", "38:5:2m成功", "38:5:6minfo", "38:5:5mFAIL"} {
+		if !strings.Contains(history, want) {
+			t.Fatalf("missing %q in %q", want, history)
+		}
+	}
+}
+
+func TestKeywordControls(t *testing.T) {
+	var h keywordHighlighter
+	for _, s := range []string{"token errorsCount", "\x1b]2;ERROR", " success\x1b", "\\\x1b_Ginfo\x1b\\", "\x1b[?104", "9hERROR\x1b[?1049l", "\x1b[34m", "warning\x1b[0m"} {
+		if got := string(h.filter([]byte(s))); got != s {
+			t.Fatalf("%q became %q", s, got)
+		}
+	}
+	if got := string(h.filter([]byte("错误!"))); got != "\x1b[31m错误\x1b[39m!" {
+		t.Fatal(got)
+	}
+}
+
+func TestHighlightLogView(t *testing.T) {
+	a := testApp(t)
+	light, dark := a.termThemes()
+	f := a.termFont()
+	f.Size = 16
+	term, err := terminal.New(terminal.Options{Conn: idleConn{make(chan struct{})}, Font: f, Theme: light, DarkTheme: dark, Padding: terminal.Padding{X: 22, Y: 20}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer term.Close()
+	tt := ui.NewTester(func(c *ui.Context) { terminal.View(c, term).Fill().AutoFocus() }, 960, 354)
+	tt.SetDark(true)
+	tt.Frame()
+	h := keywordHighlighter{rules: a.highlights}
+	lines := []string{"$ git status", "On branch feature/checkout", "$ pm2 logs api-server", "0|api-server | 2026-12-22 09:55:00 [信息] 服务就绪  PID=3521  v2.4.1", "0|api-server | 2026-12-22 09:55:02 [INFO] GET /health  状态码=200  18ms", "0|api-server | 2026-12-22 09:55:04 [DEBUG] IP=192.0.2.1:8080  内存=128MiB", "0|api-server | 2026-12-22 09:55:06 [WARN] POST /login  状态码=401  26ms", "0|api-server | 2026-12-22 09:55:08 [ERROR] GET /orders  状态码=503  连接失败", "0|api-server | 2026-12-22 09:55:09 [信息] 重试 https://example.org/orders", "0|api-server | 2026-12-22 09:55:10 [SUCCESS] 同步完成  耗时=120ms", "0|api-server | 2026-12-22 09:55:11 [INFO] 日志写入 /var/log/api.log"}
+	for _, line := range lines {
+		term.Feed(h.filter([]byte(line + "\r\n")))
+		tt.Frame()
+	}
+	if !strings.Contains(term.Text(), "状态码=503") {
+		t.Fatal(term.Text())
+	}
+	shot(t, tt, "terminal-highlight")
+	tt.SetDark(false)
+	tt.Frame()
+	tt.Frame()
+	shot(t, tt, "terminal-light")
+}

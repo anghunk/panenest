@@ -22,6 +22,7 @@ import (
 	"panenest/internal/adblock"
 	"panenest/internal/cli"
 	"panenest/internal/client"
+	"panenest/internal/highlight"
 	"panenest/internal/proto"
 	"panenest/internal/settings"
 	"panenest/internal/shell"
@@ -52,6 +53,8 @@ var settingsPages = []settingsPage{
 
 // settingsState is what the Settings window keeps besides the settings.
 type settingsState struct {
+	highlightDraft, highlightError string
+
 	backupBusy   bool
 	page         string
 	recording    string // the action whose shortcut is being typed
@@ -853,6 +856,30 @@ func (a *App) terminalPage(c *ui.Context, pal *palette) {
 		settingRow(c, pal, locales.SetThicken(), locales.SetThickenDetail(), func() {
 			toggle(c.Key("thicken"), &s.Thicken, pal)
 		})
+	})
+	settingsGroup(c, pal, "", "", func() {
+		settingRow(c, pal, locales.SetHighlight(), locales.SetHighlightDetail(), func() {
+			toggle(c.Key("terminal-highlight"), &s.Highlight, pal)
+		})
+		if s.Highlight {
+			settingRow(c, pal, locales.SetHighlightRules(), "", func() {
+				ui.Button(c.Key("apply-highlight"), locales.SetHighlightApply()).Disabled(a.ss.highlightDraft == s.HighlightRules).OnClick(func() {
+					text := strings.TrimSpace(a.ss.highlightDraft)
+					if _, err := highlight.Compile(text); err != nil {
+						a.ss.highlightError = err.Error()
+						return
+					}
+					a.ss.highlightError = ""
+					a.ss.highlightDraft = text
+					a.set.HighlightRules = text
+				})
+			})
+			ui.TextArea(c.Key("highlight-rules"), &a.ss.highlightDraft).Height(78).Label(locales.SetHighlightRules()).Placeholder("red TODO\n#40BFA0 /TASK-[0-9]+/").Background(pal.rowHover).Radius(6)
+			ui.Text(c, locales.SetHighlightHelp()).FontSize(12).TextColor(pal.textMuted).Padding(8, 0)
+			if a.ss.highlightError != "" {
+				ui.Text(c, a.ss.highlightError).FontSize(12).TextColor(pal.attention).Padding(0, 0, 8, 0)
+			}
+		}
 	})
 	settingsGroup(c, pal, "", "", func() {
 		settingRow(c, pal, locales.SetDimUnfocused(), locales.SetDimUnfocusedDetail(), func() {

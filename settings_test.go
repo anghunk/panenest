@@ -757,3 +757,61 @@ func TestConfigurationBackupSettingsView(t *testing.T) {
 		shot(t, tt, "configuration-backup-"+name)
 	}
 }
+
+func TestTerminalHighlights(t *testing.T) {
+	a := testApp(t)
+	s := a.set
+	s.HighlightRules = "purple ERROR\n#40BFA0 /TASK-([0-9]+)/\nred a.b"
+	a.apply(s, false)
+	h := keywordHighlighter{rules: a.highlights}
+	for token, color := range map[string]string{
+		"ERROR": "35", "TASK-12": "38;2;64;191;160", "a.b": "31", "2026-12-22 09:55:00": "34",
+		"192.0.2.1:8080": "36", "https://example.org/a?q=1": "36", "/tmp/app.log": "36", "POST": "35",
+		"状态码=200": "32", "HTTP/1.1 404": "33", "status=503": "31", "500": "38;5;208", "NaN": "38;5;208",
+		"PID=354": "35", "42%": "35", "12MiB": "35", "89ms": "35", "v1.2.0": "34", "feature/demo": "34", "a93cbe2": "34",
+		"成功=否": "31", "0|api-server  |": "32",
+	} {
+		if got := string(h.filter([]byte(token))); got != "\x1b["+color+"m"+token+"\x1b[39m" {
+			t.Errorf("%s: %q", token, got)
+		}
+	}
+	s.Highlight = false
+	a.apply(s, false)
+	if a.highlights != nil {
+		t.Fatal("filter still active")
+	}
+}
+
+func TestHighlightSettingsView(t *testing.T) {
+	i18n.SetLocaleFunc(func() string { return "zh-Hans" })
+	t.Cleanup(func() { i18n.SetLocaleFunc(nil) })
+	a := testApp(t)
+	a.ss.page = "terminal"
+	a.ss.draft = map[string]string{}
+	tt := ui.NewTester(a.settingsView, 860, 1000)
+	tt.SetDark(true)
+	tt.Frame()
+	tt.Frame()
+	if !tt.HasText("终端高亮") {
+		t.Fatal(tt.Texts())
+	}
+	shot(t, tt, "highlight-settings")
+	a.ss.highlightDraft = "red /[/"
+	tt.Frame()
+	if err := tt.Click("应用规则"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if a.ss.highlightError == "" || a.set.HighlightRules != "" {
+		t.Fatal("accepted malformed rule")
+	}
+	a.ss.highlightDraft = "blue TODO"
+	tt.Frame()
+	if err := tt.Click("应用规则"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if a.ss.highlightError != "" || settings.Load().HighlightRules != "blue TODO" {
+		t.Fatal("rule not saved")
+	}
+}

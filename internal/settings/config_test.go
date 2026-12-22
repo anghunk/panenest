@@ -299,3 +299,21 @@ func TestMouseScrollMultiplier(t *testing.T) {
 		t.Errorf("a new file sets the default:\n%s", out)
 	}
 }
+
+func TestHighlightConfig(t *testing.T) {
+	s := Default()
+	if !s.Highlight {
+		t.Fatal("highlight default")
+	}
+	s.Highlight = false
+	s.HighlightRules = "red TODO\n#00ff80 /TASK-\\d+/"
+	got, problems := parse(format(s, ""))
+	if len(problems) != 0 || got.Highlight || got.HighlightRules != s.HighlightRules {
+		t.Fatalf("%q %v", got.HighlightRules, problems)
+	}
+	for _, v := range []string{"pinkish test", "blue /[/", "red /a*/"} {
+		if _, problems := parse("highlight-rule = " + v); len(problems) == 0 {
+			t.Errorf("accepted %q", v)
+		}
+	}
+}
